@@ -73,7 +73,7 @@ module tb_gold_miner_top;
                 if (dut.move_tick) move_edges = move_edges + 1;
                 @(negedge clk);
                 if (previous_step != dut.step) begin
-                    if (move_edges != (rock ? 2 : 1)) $fatal(1,"Retract speed");
+                    if (move_edges != (rock ? 4 : 2)) $fatal(1,"Loaded retract speed");
                     move_edges = 0;
                 end
             end
@@ -141,7 +141,7 @@ module tb_gold_miner_top;
         up = 1;
         repeat (5) @(negedge clk);
         if (!dut.title) $fatal(1,"Up reset");
-        $display("PASS: 11 objects, 535 points, rock speed, delivery freeze, timeout and clear endings");
+        $display("PASS: 11 objects, 535 points, gold/rock speeds, delivery freeze, timeout and clear endings");
         $finish;
     end
     initial begin

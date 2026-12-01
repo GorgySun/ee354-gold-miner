@@ -12,7 +12,8 @@ module game_controller #(parameter POPUP_CYCLES = 37_500_000) (
     localparam [3:0] TITLE = 0, PENDING_LAUNCH = 1, LAUNCHED = 2,
                      RETRACT_GOLD = 3, RETRACT_ROCK = 4, RETRACT_EMPTY = 5,
                      SCORE_POPUP = 6, FINAL_SCORE = 7, MINE_CLEARED = 8;
-    reg swinging_right, rock_phase;
+    reg swinging_right;
+    reg [1:0] retract_phase;
     reg [1:0] aim_phase;
     reg [25:0] pause_count;
 
@@ -23,7 +24,10 @@ module game_controller #(parameter POPUP_CYCLES = 37_500_000) (
     assign start_round = press && (title || finished);
     assign carrying = state == RETRACT_GOLD || state == RETRACT_ROCK;
     assign popup = state == SCORE_POPUP;
-    wire retract_tick = move_tick && (state != RETRACT_ROCK || rock_phase);
+    // Step every tick when empty, every second tick with gold, or every fourth with rock.
+    wire retract_tick = move_tick && (state == RETRACT_EMPTY ||
+                                      (state == RETRACT_GOLD && retract_phase[0]) ||
+                                      (state == RETRACT_ROCK && retract_phase == 2'd3));
     // Award once, on the same edge that brings a loaded hook home.
     assign update_score = carrying && retract_tick && step <= 1 && !time_up;
 
@@ -35,7 +39,7 @@ module game_controller #(parameter POPUP_CYCLES = 37_500_000) (
             step             <= 0;
             object_available <= 11'h7ff;
             carried_id       <= 0;
-            rock_phase <= 0;
+            retract_phase <= 0;
             aim_phase <= 0;
             pause_count <= 0;
         end else if (playing && time_up) begin
@@ -66,7 +70,7 @@ module game_controller #(parameter POPUP_CYCLES = 37_500_000) (
                     if (hit) begin
                         carried_id <= hit_id;
                         object_available[hit_id] <= 0;
-                        rock_phase <= 0;
+                        retract_phase <= 0;
                         state <= hit_rock ? RETRACT_ROCK : RETRACT_GOLD;
                     end else if (step == max_step)
                         state <= RETRACT_EMPTY;
@@ -74,7 +78,7 @@ module game_controller #(parameter POPUP_CYCLES = 37_500_000) (
                         step <= step + 1'b1;
                 end
                 RETRACT_GOLD, RETRACT_ROCK, RETRACT_EMPTY: begin
-                    if (move_tick && state == RETRACT_ROCK) rock_phase <= !rock_phase;
+                    if (move_tick && carrying) retract_phase <= retract_phase + 1'b1;
                     if (retract_tick) begin
                         if (step <= 1) begin
                             step <= 0;
