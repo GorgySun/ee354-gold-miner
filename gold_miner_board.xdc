@@ -4,8 +4,8 @@
 set_property -dict {PACKAGE_PIN E3 IOSTANDARD LVCMOS33} [get_ports {clk}]
 create_clock -name sys_clk -period 10.000 [get_ports {clk}]
 
-# Center button starts or launches. Up button resets. Both are active high.
-set_property -dict {PACKAGE_PIN N17 IOSTANDARD LVCMOS33} [get_ports {BtnC}]
+# Down button starts or launches. Up button resets. Both are active high.
+set_property -dict {PACKAGE_PIN P18 IOSTANDARD LVCMOS33} [get_ports {BtnD}]
 set_property -dict {PACKAGE_PIN M18 IOSTANDARD LVCMOS33} [get_ports {BtnU}]
 
 # VGA color outputs, 4 bits per channel.
