@@ -23,6 +23,10 @@ module gold_renderer (
 
     integer px, py, hx, hy, col_i, row_i;
     integer rope_line_error;
+    integer rope_dx, rope_dy;
+    integer abs_rope_dx, abs_rope_dy;
+    integer rope_tolerance;
+
     reg rope_on, hook_on;
 
     wire [10:0] object_on;
@@ -30,7 +34,7 @@ module gold_renderer (
     wire carried_valid, carried_rock;
     wire signed [5:0] carried_min_col, carried_max_col;
     wire signed [5:0] carried_min_row, carried_max_row;
-    
+
     integer carried_width, carried_height;
     reg carried_on;
 
@@ -71,7 +75,7 @@ module gold_renderer (
             assign object_on[i] = valid && object_available[i] &&
                 (px >= left_x) && (px < right_x) &&
                 (py >= top_y) && (py < bottom_y);
-            
+
             assign rock_pixel[i] = object_on[i] && is_rock;
         end
     endgenerate
@@ -85,20 +89,25 @@ module gold_renderer (
         hy = PIVOT_Y + row_i * CELL;
 
         // Distance-to-line test, bounded to the pivot-to-hook segment.
-        // 512 gives approximately 1..2 pixels tolerance for these paths.
-        rope_line_error = (px-PIVOT_X)*(hy-PIVOT_Y)
-                      - (py-PIVOT_Y)*(hx-PIVOT_X);
-        
-        rope_on = ((hx != PIVOT_X) || (hy != PIVOT_Y)) &&
-            (rope_line_error >= -512) && (rope_line_error <= 512) &&
-            (((px >= PIVOT_X) && (px <= hx)) ||
-             ((px >= hx) && (px <= PIVOT_X))) &&
-            (py >= PIVOT_Y) && (py <= hy);
-        
-        // Add thickness to the special vertical case.
-        if ((hx == PIVOT_X) && (hy > PIVOT_Y))
-            rope_on = (px >= PIVOT_X-1) && (px <= PIVOT_X+1) &&
-                      (py >= PIVOT_Y) && (py <= hy);
+        // Scale the line tolerance with the dominant axis to keep the rope thin.
+        rope_dx = hx - PIVOT_X;
+        rope_dy = hy - PIVOT_Y;
+
+        abs_rope_dx = (rope_dx < 0) ? -rope_dx : rope_dx;
+        abs_rope_dy = (rope_dy < 0) ? -rope_dy : rope_dy;
+
+        rope_tolerance = (abs_rope_dx > abs_rope_dy)
+                        ? abs_rope_dx : abs_rope_dy;
+
+        rope_line_error = (px - PIVOT_X) * rope_dy
+                        - (py - PIVOT_Y) * rope_dx;
+
+        rope_on = ((rope_dx != 0) || (rope_dy != 0)) &&
+                (rope_line_error >= -rope_tolerance) &&
+                (rope_line_error <=  rope_tolerance) &&
+                (((px >= PIVOT_X) && (px <= hx)) ||
+                ((px >= hx) && (px <= PIVOT_X))) &&
+                (py >= PIVOT_Y) && (py <= hy);
 
         // Small U-shaped claw; collision logic uses its center (hx,hy).
         hook_on = (px >= hx-5) && (px <= hx+5) &&
@@ -132,7 +141,7 @@ module gold_renderer (
             if (object_on != 0) begin
                 if (rock_pixel != 0) begin
                     red=4'h8; green=4'h8; blue=4'h8;
-                end 
+                end
 
                 else begin
                     red=4'hF; green=4'hD; blue=4'h0;

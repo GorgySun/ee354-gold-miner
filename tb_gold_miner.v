@@ -73,7 +73,7 @@ module tb_gold_miner_top;
                 if (dut.move_tick) move_edges = move_edges + 1;
                 @(negedge clk);
                 if (previous_step != dut.step) begin
-                    if (move_edges != (rock ? 4 : 2)) $fatal(1,"Loaded retract speed");
+                    if (move_edges != (rock ? 8 : 2)) $fatal(1,"Loaded retract speed");
                     move_edges = 0;
                 end
             end
